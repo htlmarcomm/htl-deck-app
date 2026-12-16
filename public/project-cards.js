@@ -1,4 +1,5 @@
-/* Edit slides: project slides (the "Major MEP Projects" layout, section.ss-proj) are fully editable.
+/* Edit slides: project slides are fully editable -- the grid layout (section.pjx: cards in
+   .pjx-grid, columns/rows set by --cols/--rows) and the older absolute layout (section.ss-proj).
    - every card gets a "−" button (remove it)
    - right panel "Projects on this slide": search the Project list and add a project as a card,
      or add a blank card to fill in yourself
@@ -20,7 +21,8 @@
     ".pc-sec .pc-row{display:flex; align-items:center; gap:8px; padding:7px 9px; border-bottom:1px solid var(--line,#eee); font-size:.8rem;}" +
     ".pc-sec .pc-row:last-child{border-bottom:0;} .pc-sec .pc-row span{flex:1; min-width:0;} .pc-sec .pc-row small{display:block; color:var(--muted,#6b7280);}" +
     ".pc-sec .pc-row button{flex:0 0 auto;} .pc-sec .pc-msg{font-size:.78rem; color:var(--muted,#6b7280); margin:6px 0;}" +
-    ".pc-sec .pc-actions{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}";
+    ".pc-sec .pc-actions{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}" +
+    ".ws-slide .pjx .pjx-card{position:relative;} .ws-slide .pjx .pjx-card .ws-card-remove{position:absolute; top:6px; right:6px; z-index:5;}";
   document.head.appendChild(st);
 
   /* ------------------------------------------------------------ project register (read once) */
@@ -47,14 +49,34 @@
 
   /* ------------------------------------------------------------ cards */
   var slideEl = function (i) { return wsLeft.querySelector('.ws-slide[data-index="' + i + '"]'); };
-  var secOf = function (i) { var el = slideEl(i); return el && el.querySelector(".thumb-stage section.ss-proj"); };
-  var cardsOf = function (sec) { return Array.prototype.slice.call(sec.querySelectorAll(":scope > .ss-pcard")); };
+  var secOf = function (i) { var el = slideEl(i); return el && el.querySelector(".thumb-stage section.ss-proj, .thumb-stage section.pjx"); };
+  var isGrid = function (sec) { return sec.classList.contains("pjx"); };
+  var cardsOf = function (sec) { return Array.prototype.slice.call(sec.querySelectorAll(isGrid(sec) ? ":scope > .pjx-grid > .pjx-card" : ":scope > .ss-pcard")); };
 
   function rowsFor(n) {
     if (n <= 4) return [n];
     if (n <= 6) return [3, n - 3];
     if (n <= 8) return [4, n - 4];
     var out = []; while (n > 0) { out.push(Math.min(4, n)); n -= 4; } return out;
+  }
+  function gridCardHTML(p) {
+    var kv = (p.kv || []).map(function (x) { return '<p class="t-caption"><span class="ss-k">' + esc(x[0]) + ':</span><span class="ss-v">' + esc(x[1]) + "</span></p>"; }).join("");
+    return '<article class="pjx-card"><div class="pjx-ph" style="background-image:url(&quot;' + (p.photo || PLACEHOLDER) + '&quot;)"></div>' +
+      '<div class="pjx-tx"><p class="t-caption is-b pjx-nm">' + esc(p.name) + "</p>" + (p.loc ? '<p class="t-caption pjx-lc">' + esc(p.loc) + "</p>" : "") + "</div>" +
+      '<i class="pjx-rule"></i><div class="pjx-kv">' + kv + "</div></article>";
+  }
+  // grid layout: 3 or 4 across (same rule as the reviewed deck: up to 6 cards -> 3-up,
+  // more -> 4-up), rows follow; a third row gets shorter photos so it still fits the slide
+  function relayoutGrid(sec) {
+    var n = cardsOf(sec).length, grid = sec.querySelector(":scope > .pjx-grid");
+    if (!n || !grid) return;
+    var cols = (n <= 3 || n === 5 || n === 6) ? 3 : 4;
+    var rows = Math.ceil(n / cols);
+    grid.style.setProperty("--cols", cols);
+    grid.style.setProperty("--rows", rows);
+    sec.classList.toggle("pjx--c3", cols === 3);
+    sec.classList.toggle("pjx--c4", cols === 4);
+    if (rows > 2) sec.style.setProperty("--pjx-ph-h", "104px"); else sec.style.removeProperty("--pjx-ph-h");
   }
   function cardHTML(p) {
     var kv = (p.kv || []).map(function (x) { return '<p class="t-caption"><span class="is-b ss-k">' + esc(x[0]) + ':</span><span class="is-r ss-v">' + esc(x[1]) + "</span></p>"; }).join("");
@@ -64,6 +86,7 @@
   }
   // lay the cards out again: rows of up to 4 across the area right of the panel, photos as tall as fits
   function relayout(sec) {
+    if (isGrid(sec)) return relayoutGrid(sec);
     var cards = cardsOf(sec), n = cards.length;
     if (!n) return;
     var rows = rowsFor(n), per = Math.max.apply(null, rows);
@@ -101,10 +124,14 @@
     var sec = secOf(idx);
     if (!sec) return;
     if (cardsOf(sec).length >= MAX) { alert("A project slide holds up to " + MAX + " projects. Add another project slide for more."); return; }
-    var foot = sec.querySelector(":scope > .ss-foot");
     var tmp = document.createElement("div");
-    tmp.innerHTML = cardHTML(p);
-    sec.insertBefore(tmp.firstChild, foot);
+    if (isGrid(sec)) {
+      tmp.innerHTML = gridCardHTML(p);
+      sec.querySelector(":scope > .pjx-grid").appendChild(tmp.firstChild);
+    } else {
+      tmp.innerHTML = cardHTML(p);
+      sec.insertBefore(tmp.firstChild, sec.querySelector(":scope > .ss-foot"));
+    }
     relayout(sec);
     rebuild(idx);
   }
@@ -122,7 +149,7 @@
     if (typeof wsLeft === "undefined" || !wsLeft) return;
     wsLeft.querySelectorAll(".ws-slide").forEach(function (sl) {
       var idx = +sl.getAttribute("data-index");
-      sl.querySelectorAll(".thumb-stage section.ss-proj > .ss-pcard").forEach(function (card) {
+      sl.querySelectorAll(".thumb-stage section.ss-proj > .ss-pcard, .thumb-stage section.pjx > .pjx-grid > .pjx-card").forEach(function (card) {
         if (card.querySelector(".ws-card-remove")) return;
         var b = document.createElement("button");
         b.type = "button"; b.className = "ws-card-remove"; b.title = "Remove this project"; b.textContent = "−";
