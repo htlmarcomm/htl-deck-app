@@ -76,7 +76,7 @@
     grid.style.setProperty("--rows", rows);
     sec.classList.toggle("pjx--c3", cols === 3);
     sec.classList.toggle("pjx--c4", cols === 4);
-    if (rows > 2) sec.style.setProperty("--pjx-ph-h", "104px"); else sec.style.removeProperty("--pjx-ph-h");
+    for (var r = 1; r <= 3; r++) sec.classList.toggle("pjx--r" + r, rows === r);
   }
   function cardHTML(p) {
     var kv = (p.kv || []).map(function (x) { return '<p class="t-caption"><span class="is-b ss-k">' + esc(x[0]) + ':</span><span class="is-r ss-v">' + esc(x[1]) + "</span></p>"; }).join("");
