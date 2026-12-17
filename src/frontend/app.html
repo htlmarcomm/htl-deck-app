@@ -192,6 +192,9 @@
   .app-header__brand span{color:var(--accent);}
   .link-btn{appearance:none; border:0; background:transparent; color:var(--muted); font-size:0.78rem; font-weight:600; cursor:pointer; padding:4px 0;}
   .link-btn:hover{color:var(--ink);}
+  /* Project list: the two tick buttons as clear outlined buttons */
+  .pdb-bar #pdbPickPage, .pdb-bar #pdbClearPicks{border:1px solid var(--line-strong); border-radius:8px; padding:6px 12px; background:var(--surface); color:var(--ink); margin-left:6px; transition:border-color .15s ease, background .15s ease, color .15s ease;}
+  .pdb-bar #pdbPickPage:hover, .pdb-bar #pdbClearPicks:hover{border-color:var(--accent); color:var(--accent); background:var(--accent-wash);}
 
   /* ---- screens (one visible at a time, driven by JS, not a tab strip) ---- */
   .screen{display:none;}
