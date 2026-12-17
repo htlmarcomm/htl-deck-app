@@ -54,6 +54,7 @@
     var r = plus.getBoundingClientRect();
     menu = document.createElement("div");
     menu.className = "add-menu";
+    menu.setAttribute("data-after", after);
     menu.innerHTML =
       '<button type="button" data-add="library"><strong>Slides from the library</strong><span>Any slide from the master decks</span></button>' +
       '<button type="button" data-add="blank"><strong>Blank slide</strong><span>Add text, photos and graphs yourself</span></button>' +

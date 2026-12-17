@@ -6,6 +6,9 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/": ["./src/frontend/**/*"],
     "/s/[token]": ["./src/frontend/**/*"],
+    // shared slides compare against the slides as shipped
+    "/api/decks/[id]": ["./src/frontend/app.html"],
+    "/api/share/[token]": ["./src/frontend/app.html"],
     "/api/seed/projects": ["./db/projects_seed.json"],
   },
   async headers() {
