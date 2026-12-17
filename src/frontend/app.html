@@ -5901,13 +5901,22 @@
   wsPhotoSwapBtn.addEventListener("mouseleave", function(){ wsPhotoSwapBtn.style.display = "none"; });
   wsPhotoSwapBtn.addEventListener("click", function(){
     if(!wsPhotoSwapTarget) return;
+    // picker: computer / Google / paste / link, then crop to the photo's shape
+    if(window.HTLPhotoPicker){
+      var t = wsPhotoSwapTarget;
+      wsPhotoSwapBtn.style.display = "none";
+      window.HTLPhotoPicker.open(t, function(file){ wsApplyPhotoFile(t, file); });
+      return;
+    }
     wsPhotoSwapInput.click();
   });
   wsPhotoSwapInput.addEventListener("change", function(){
     var file = wsPhotoSwapInput.files && wsPhotoSwapInput.files[0];
     if(!file || !wsPhotoSwapTarget) return;
+    wsApplyPhotoFile(wsPhotoSwapTarget, file);
+  });
+  function wsApplyPhotoFile(swapEl, file){
     var url = URL.createObjectURL(file);
-    var swapEl = wsPhotoSwapTarget;
     var setPhoto = function(u){
       if(swapEl.tagName === "IMG"){ swapEl.src = u; } else { swapEl.style.backgroundImage = "url(" + u + ")"; }
       if(swapEl.classList && swapEl.classList.contains("bp-card__img--empty")){
@@ -5932,7 +5941,7 @@
     // or it would silently vanish on the next such edit (every other
     // slide's photo edits are fine staying DOM-only since those are never
     // re-rendered from ALL_SNIPPETS again this session).
-    var csSection = wsPhotoSwapTarget.closest && wsPhotoSwapTarget.closest("[data-cs-section]");
+    var csSection = swapEl.closest && swapEl.closest("[data-cs-section]");
     if(csSection){
       var csSlideEl = csSection.closest(".ws-slide");
       var csIdx = csSlideEl ? +csSlideEl.getAttribute("data-index") : -1;
@@ -5943,7 +5952,7 @@
     wsPhotoSwapBtn.style.display = "none";
     wsPhotoSwapInput.value = "";
     if(typeof markAutosaveDirty === "function") markAutosaveDirty();
-  });
+  }
 
   function wsIsBrandLocked(el){
     return WS_BRAND_LOCKED_SELECTORS.some(function(sel){
@@ -6383,6 +6392,7 @@
 <script src="/deck-store.js"></script>
 <script src="/table-slide.js"></script>
 <script src="/slide-layouts.js"></script>
+<script src="/photo-picker.js"></script>
 <script src="/sources.js"></script>
 <script src="/picker-tools.js"></script>
 <script src="/home.js"></script>
