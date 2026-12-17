@@ -1,7 +1,8 @@
 import { api, requireUser } from "@/lib/auth";
 import { q, q1 } from "@/lib/db";
 import { cleanName, loadDeck } from "@/lib/decks";
-import { publishEdits, withSharedSlides } from "@/lib/shared-slides";
+import { norm, publishEdits, withSharedSlides } from "@/lib/shared-slides";
+import { logActivity, logEdit } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -36,5 +37,36 @@ export const PUT = api(async (req: Request, ctx: Ctx) => {
   }
   vals.push(id);
   await q(`update decks set ${sets.join(", ")} where id = $${vals.length}`, vals);
+
+  // activity log
+  const owner = d.owner_id !== u.id
+    ? { owner: (await q1<{ username: string }>("select username from users where id = $1", [d.owner_id]))?.username } : {};
+  const name = b.name !== undefined ? cleanName(b.name, d.name) : d.name;
+  if (b.name !== undefined && name !== d.name) await logActivity(u, "deck_rename", name, id, { from: d.name, ...owner }, req);
+  if (typeof b.archived === "boolean" && b.archived !== d.archived) await logActivity(u, b.archived ? "deck_archive" : "deck_unarchive", name, id, owner, req);
+  if (b.state && Array.isArray(b.state.slides)) {
+    const ch = slideChanges(d.state && d.state.slides, b.state.slides);
+    if (ch.slides.length || ch.added.length || ch.removed.length || ch.reordered || published.length)
+      await logEdit(u, "deck_edit", name, id, { ...ch, shared: published }, req);
+  }
   return Response.json({ ok: true, published });
 });
+
+// what changed between two saves of a deck, by slide (for the activity log)
+function slideChanges(before: any[] | undefined, after: any[]) {
+  const label = (s: any) => String(s.label || s.key || "Slide").slice(0, 60);
+  const old = new Map<string, any>();
+  for (const s of before ?? []) if (s && s.uid) old.set(s.uid, s);
+  const now = new Set(after.filter((s) => s && s.uid).map((s) => s.uid));
+  const slides: string[] = [], added: string[] = [], removed: string[] = [];
+  for (const s of after) {
+    if (!s || !s.uid) continue;
+    const o = old.get(s.uid);
+    if (!o) { added.push(label(s)); continue; }
+    if (norm(o.html) !== norm(s.html) || JSON.stringify(o.elements ?? null) !== JSON.stringify(s.elements ?? null)) slides.push(label(s));
+  }
+  for (const [uid, o] of old) if (!now.has(uid)) removed.push(label(o));
+  const keep = (list: any[]) => list.filter((s) => s && s.uid && old.has(s.uid) && now.has(s.uid)).map((s) => s.uid).join(",");
+  const reordered = keep(before ?? []) !== keep(after);
+  return { slides, added, removed, reordered };
+}

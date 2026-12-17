@@ -1,11 +1,12 @@
 import { api, requireUser } from "@/lib/auth";
 import { q1 } from "@/lib/db";
 import { cleanName, loadDeck } from "@/lib/decks";
+import { logActivity } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
 // Copy a deck (into the caller's own list) as a fresh draft.
-export const POST = api(async (_req: Request, ctx: { params: Promise<{ id: string }> }) => {
+export const POST = api(async (req: Request, ctx: { params: Promise<{ id: string }> }) => {
   const u = await requireUser();
   const { id } = await ctx.params;
   const d = await loadDeck(id, u);
@@ -14,5 +15,6 @@ export const POST = api(async (_req: Request, ctx: { params: Promise<{ id: strin
      returning id, name, client_name, status, archived, updated_at`,
     [u.id, cleanName(d.name + " (Copy)", "Copy"), d.client_name, JSON.stringify(d.state)]
   );
+  await logActivity(u, "deck_duplicate", copy.name, copy.id, { from: d.name }, req);
   return Response.json({ deck: copy }, { status: 201 });
 });

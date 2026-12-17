@@ -1,4 +1,5 @@
 import { api, requireUser } from "@/lib/auth";
+import { logActivity } from "@/lib/activity";
 import { q, q1 } from "@/lib/db";
 import { cleanName } from "@/lib/decks";
 
@@ -29,5 +30,7 @@ export const POST = api(async (req: Request) => {
      returning id, name, client_name, status, archived, updated_at`,
     [u.id, cleanName(b.name, "Untitled deck"), b.client_name ? cleanName(b.client_name, "") : null, JSON.stringify(b.state ?? {})]
   );
+  const n = Array.isArray(b.state && b.state.slides) ? b.state.slides.length : 0;
+  await logActivity(u, "deck_create", d.name, d.id, { slides: n, client: d.client_name || undefined }, req);
   return Response.json({ deck: d }, { status: 201 });
 });

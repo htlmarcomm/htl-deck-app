@@ -2390,6 +2390,7 @@
   body[data-screen="projects"] .nav-item[data-goto="projects"],
   body[data-screen="manage-decks"] .nav-item[data-goto="manage-decks"],
   body[data-screen="users"] .nav-item[data-goto="users"]{background:var(--accent-wash); color:#b91c1c;}
+  body[data-screen="activity"] .nav-item[data-goto="activity"]{background:var(--accent-wash); color:#b91c1c;}
   body .app-header__user-info{order:90; margin-top:auto; padding:16px 12px 6px; border-top:1px solid var(--line); font-size:0.75rem; color:var(--muted); line-height:1.4;}
   body .app-header__user-info strong{color:#1f2937; font-weight:600;}
   body .nav-item--out{order:91; padding:6px 12px; font-size:0.75rem; color:#9ca3af;}
@@ -2585,6 +2586,7 @@
       <button class="link-btn nav-item" data-goto="projects" title="Project list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg><span>Project list</span></button>
       <button class="link-btn nav-item" data-goto="manage-decks" id="manageDecksLink" title="Master decks" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span>Master decks</span></button>
       <button class="link-btn nav-item" data-goto="users" id="usersLink" title="Users" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></button>
+      <button class="link-btn nav-item" data-goto="activity" id="activityLink" title="User activity" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>User activity</span></button>
       <span class="app-header__user-info" id="appHeaderUserInfo"></span>
       <button class="link-btn nav-item nav-item--out" id="logoutBtn" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg><span>Sign out</span></button>
     </div>
@@ -2804,6 +2806,23 @@
       </form>
       <div class="manage-card"><h3>Accounts</h3><div id="userList" style="margin-top:10px;"></div></div>
     </div>
+  </section>
+
+  <!-- ============ USER ACTIVITY (Creator only) ============ -->
+  <section class="screen" data-screen="activity">
+    <div class="screen-head">
+      <div><button class="back-link" data-goto="dashboard">‹ Decks</button><h2>User activity</h2>
+      <div class="screen-head__sub">Who signed in and what they changed. Only Creators can see this page.</div></div>
+    </div>
+    <div id="actPeople" class="act-people"></div>
+    <div class="act-filters">
+      <label>Person<select id="actUser"><option value="">Everyone</option></select></label>
+      <label>Activity<select id="actGroup"><option value="">All activity</option><option value="signin">Sign-ins</option><option value="decks">Deck changes</option><option value="share">Finalized &amp; share links</option><option value="projects">Project list &amp; master text</option><option value="users">Accounts</option></select></label>
+      <label>When<select id="actDays"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select></label>
+      <label class="act-q">Search<input id="actQ" placeholder="Deck, person, slide, project…"></label>
+    </div>
+    <div class="act-list" id="actList"></div>
+    <div class="act-more"><button type="button" class="btn" id="actMore" hidden>Show older activity</button></div>
   </section>
 
   <!-- ============ MANAGE MASTER DECKS (Creator only) ============ -->
@@ -3602,7 +3621,7 @@
   function activateScreen(name, isBack){
     // Manage master decks is Creator-only: hiding its link isn't enough, so a
     // direct jump here by anyone else is turned back at the door
-    if((name === 'manage-decks' || name === 'users') && !(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'creator')) name = 'dashboard';
+    if((name === 'manage-decks' || name === 'users' || name === 'activity') && !(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'creator')) name = 'dashboard';
     screens.forEach(function(s){ s.classList.toggle('is-active', s.getAttribute('data-screen')===name); });
     document.body.setAttribute('data-screen', name);
     if(!isBack && navStack[navStack.length - 1] !== name){ navStack.push(name); }
@@ -5059,6 +5078,8 @@
     if(manageLink) manageLink.hidden = !currentUser || currentUser.role !== "creator";
     var usersLink = document.getElementById("usersLink");
     if(usersLink) usersLink.hidden = !currentUser || currentUser.role !== "creator";
+    var activityLink = document.getElementById("activityLink");
+    if(activityLink) activityLink.hidden = !currentUser || currentUser.role !== "creator";
     if(typeof pdbApplyRole === "function") pdbApplyRole();
   }
 
@@ -6396,6 +6417,7 @@
 <script src="/table-slide.js"></script>
 <script src="/slide-layouts.js"></script>
 <script src="/photo-picker.js"></script>
+<script src="/activity.js"></script>
 <script src="/sources.js"></script>
 <script src="/picker-tools.js"></script>
 <script src="/home.js"></script>

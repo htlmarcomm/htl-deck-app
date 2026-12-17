@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { api, checkPassword, SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/auth";
 import { q1 } from "@/lib/db";
+import { logActivity } from "@/lib/activity";
 
 // Best-effort brute-force brake (per server instance): 8 failures per
 // username+IP per 10 minutes.
@@ -28,9 +29,11 @@ export const POST = api(async (req: Request) => {
   const ok = await checkPassword(password, u?.password_hash ?? DUMMY);
   if (!u || !u.active || !ok) {
     fails.set(key, { n: (f && Date.now() - f.t < WINDOW ? f.n : 0) + 1, t: Date.now() });
+    await logActivity(u ? { id: u.id, username } : null, "signin_failed", null, null, { reason: !u ? "no such user" : !u.active ? "account switched off" : "wrong password" }, req, username);
     return Response.json({ error: "Wrong username or password." }, { status: 401 });
   }
   fails.delete(key);
+  await logActivity({ id: u.id, username }, "signin", null, null, { agent: (req.headers.get("user-agent") || "").slice(0, 160) }, req);
 
   const jar = await cookies();
   jar.set(SESSION_COOKIE, await signSession(u.id), sessionCookieOptions());

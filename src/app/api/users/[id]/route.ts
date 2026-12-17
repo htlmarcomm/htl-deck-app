@@ -1,5 +1,6 @@
 import { api, hashPassword, HttpError, requireCreator } from "@/lib/auth";
 import { q, q1 } from "@/lib/db";
+import { logActivity } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const PATCH = api(async (req: Request, ctx: { params: Promise<{ id: strin
   const me = await requireCreator();
   const { id } = await ctx.params;
   const b = await req.json().catch(() => ({}));
-  const target = await q1<{ id: string; role: string; active: boolean }>("select id, role, active from users where id = $1", [id]);
+  const target = await q1<{ id: string; role: string; active: boolean; username: string }>("select id, role, active, username from users where id = $1", [id]);
   if (!target) throw new HttpError(404, "No such user");
 
   const sets: string[] = [];
@@ -32,5 +33,11 @@ export const PATCH = api(async (req: Request, ctx: { params: Promise<{ id: strin
 
   vals.push(id);
   const u = await q1(`update users set ${sets.join(", ")} where id = $${vals.length} returning id, username, name, role, active`, vals);
+  const what: Record<string, unknown> = {};
+  if (typeof b.password === "string") what.password = "reset";
+  if ((b.role === "creator" || b.role === "user") && b.role !== target.role) what.role = { from: target.role, to: b.role };
+  if (typeof b.active === "boolean" && b.active !== target.active) what.active = b.active;
+  if (typeof b.name === "string" && b.name.trim()) what.name = b.name.trim();
+  if (Object.keys(what).length) await logActivity(me, "user_update", target.username, id, what, req);
   return Response.json({ user: u });
 });

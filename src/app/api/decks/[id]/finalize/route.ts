@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { api, HttpError, requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { loadDeck } from "@/lib/decks";
+import { logActivity } from "@/lib/activity";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export const POST = api(async (req: Request, ctx: { params: Promise<{ id: string
     }
     await c.query("update decks set status = 'finalized', updated_at = now() where id = $1", [id]);
     await c.query("commit");
+    await logActivity(u, "deck_finalize", deck.name, id, { version: versionNum, link: `/s/${token}`, mode, slides: snap.slides.length }, req);
     return Response.json({ token, url: `/s/${token}`, versionNum });
   } catch (e) {
     await c.query("rollback");

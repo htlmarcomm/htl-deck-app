@@ -1,4 +1,5 @@
 import { api, hashPassword, HttpError, requireCreator } from "@/lib/auth";
+import { logActivity } from "@/lib/activity";
 import { q, q1 } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export const GET = api(async () => {
 });
 
 export const POST = api(async (req: Request) => {
-  await requireCreator();
+  const me = await requireCreator();
   const b = await req.json().catch(() => ({}));
   const username = String(b.username ?? "").trim().toLowerCase();
   const name = String(b.name ?? "").trim();
@@ -24,5 +25,6 @@ export const POST = api(async (req: Request) => {
     "insert into users (username, name, password_hash, role) values ($1, $2, $3, $4) returning id, username, name, role, active",
     [username, name, await hashPassword(password), role]
   );
+  if (u) await logActivity(me, "user_create", (u as any).username, (u as any).id, { name: (u as any).name, role: (u as any).role }, req);
   return Response.json({ user: u }, { status: 201 });
 });
