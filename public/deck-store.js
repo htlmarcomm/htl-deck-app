@@ -129,7 +129,7 @@
 
   function serialSlides() {
     return WORKSPACE_SLIDES.map(function (s) {
-      return { uid: s.uid, key: s.key, label: s.label, kind: s.kind, slots: s.slots || [], elements: s.elements, html: s.html };
+      return { uid: s.uid, key: s.key, label: s.label, kind: s.kind, slots: s.slots || [], elements: s.elements, html: s.html, sharedRev: s.sharedRev };
     });
   }
 
@@ -195,7 +195,11 @@
       captureAll();
       DS.dirty = false;
       return api("PUT", "/api/decks/" + DS.deck.id, { name: DS.name, client_name: DS.client || null, state: { slides: serialSlides(), sources: window.HTLSources ? HTLSources.exportState() : [] } })
-        .then(function () { DS.err = false; window.wsLastSavedAt = Date.now(); window.updateAutosaveText(); })
+        .then(function (r) {
+          DS.err = false; window.wsLastSavedAt = Date.now(); window.updateAutosaveText();
+          // a Creator's slide edit now shows in every deck that has the slide
+          if (r && r.published && r.published.length) setSaveText("Saved \u00b7 " + (r.published.length === 1 ? "slide" : r.published.length + " slides") + " updated in all decks");
+        })
         .catch(function (e) {
           DS.dirty = true; DS.err = true; window.updateAutosaveText();
           if (e && e.status && e.status < 500 && e.status !== 408) setSaveText("Not saved: " + e.message);

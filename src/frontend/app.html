@@ -3005,6 +3005,8 @@
 
   var WORKSPACE_SLIDES = JSON.parse(document.getElementById('workspace-data').textContent);
   var ALL_SNIPPETS = JSON.parse(document.getElementById('all-snippets-data').textContent);
+  // slides edited by a Creator in any deck: every new deck starts from that version
+  if (window.__HTL_SHARED_SLIDES__) Object.keys(window.__HTL_SHARED_SLIDES__).forEach(function(k){ if (ALL_SNIPPETS[k] != null) ALL_SNIPPETS[k] = window.__HTL_SHARED_SLIDES__[k]; });
   // same freeze for sizes set inline in the block markup (style="...vw");
   // and drop any reveal tags baked into the markup -- playSlideReveal()
   // adds them only while a slide animates; left in, the reveal CSS keeps

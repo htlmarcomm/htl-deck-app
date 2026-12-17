@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { currentUser } from "@/lib/auth";
+import { allSharedSlides } from "@/lib/shared-slides";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,9 @@ export async function GET(req: Request) {
   // login-protected) Vercel address this page happens to be opened from.
   const pub = process.env.PUBLIC_BASE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
   const origin = JSON.stringify(pub.replace(/\/+$/, "")).replace(/</g, "\u003c");
-  const html = appShell().replace("<head>", `<head><script>window.__HTL_USER__=${me};window.__HTL_PUBLIC_ORIGIN__=${origin};</script>`);
+  let shared = "{}";
+  try { shared = JSON.stringify(await allSharedSlides()).replace(/</g, "\\u003c"); } catch { /* table not there yet: master slides as shipped */ }
+  const html = appShell().replace("<head>", `<head><script>window.__HTL_USER__=${me};window.__HTL_PUBLIC_ORIGIN__=${origin};window.__HTL_SHARED_SLIDES__=${shared};</script>`);
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
   });

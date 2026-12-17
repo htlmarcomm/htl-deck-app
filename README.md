@@ -35,3 +35,12 @@ npm run db:local         # embedded Postgres, keep this window open
 # new window: copy the printed DATABASE_URL into .env.local (+ AUTH_SECRET), then
 npm run migrate && npm run seed && npm run dev
 ```
+
+## Shared slides (one version of each slide across all decks)
+
+When a **Creator** edits a slide in any deck, that slide's new version is saved in the
+`shared_slides` table and every deck that has the same slide shows it the next time it is opened -
+drafts, finalized versions and share links alike. New decks start from it too.
+A **User's** edit stays in their own deck until a Creator publishes a newer version of that slide.
+Not shared: Selected Projects (built per deck), blank custom slides, and the proposal-page slides.
+Code: `src/lib/shared-slides.ts`, migration `db/migrations/003_shared_slides.sql`.
