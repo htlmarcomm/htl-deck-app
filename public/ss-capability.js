@@ -22,7 +22,7 @@
   css.id = "ss-capability";
   css.textContent =
     "html.embed-slide{--pt:1.5px;--m-left:calc(54*var(--pt));--m-right:calc(54*var(--pt));--m-top:calc(54*var(--pt));--m-bottom:calc(48*var(--pt));" +
-    "--font-heading:'Raleway','Montserrat','Segoe UI',Arial,sans-serif;--font-text:'TT Norms Pro','TT Norms','Segoe UI',Arial,sans-serif;" +
+    "--font-heading:'Raleway','Montserrat','Segoe UI',Arial,sans-serif;--font-text:'HTL Text','Segoe UI',Arial,sans-serif;" +
     "--fs-heading:calc(50*var(--pt));--lh-heading:1.05;--fs-sub:calc(26*var(--pt));--lh-sub:1.2;--fs-body:calc(20*var(--pt));--lh-body:1.4;" +
     "--fs-detail:calc(14*var(--pt));--lh-detail:1.4;--fs-caption:calc(9*var(--pt));--lh-caption:1.3;--logo-h:calc(14*var(--pt));}" +
     "html.embed-slide .ss-c-head{font-family:var(--font-heading)!important;font-size:var(--fs-heading)!important;line-height:var(--lh-heading)!important;text-transform:uppercase!important;letter-spacing:0!important;text-align:left!important;}" +
