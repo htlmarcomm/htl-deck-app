@@ -472,7 +472,16 @@
     return out;
   }
 
+  // for the PDF download (pdf-export.js)
+  var lastShared = null;
+  window.HTLDeck = {
+    slides: function () { return snapshotSlides(); },
+    sharedSlides: function () { return lastShared || snapshotSlides(); },
+    name: function () { return DS.deck && DS.deck.name; }
+  };
+
   function showShare(res, slides) {
+    lastShared = slides;
     var url = publicOrigin() + res.url;
     $("shareChromeUrl").textContent = url.replace(/^https?:\/\//, "");
     $("shareCopyLinkBtn").setAttribute("data-share-url", url);
