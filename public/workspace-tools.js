@@ -29,6 +29,16 @@
     ".ws-logo-slot{position:absolute; z-index:29; left:81%; top:5%; width:15%; height:13%; box-sizing:border-box; border:2px dashed rgba(255,255,255,.85); border-radius:10px; background:rgba(255,255,255,.12); color:#fff; font:600 15px/1.2 Inter,system-ui,sans-serif; display:flex; align-items:center; justify-content:center; text-align:center; cursor:pointer; padding:4px;}" +
     ".ws-logo-slot:hover{background:rgba(255,255,255,.25); border-color:#fff;}" +
     ".ws-logo-slot input{display:none;}" +
+    ".ws-ovl--text{line-height:1.25; min-width:24px;}" +
+    ".ws-ovl-tx{white-space:pre-wrap; overflow-wrap:break-word; font-family:var(--font-slide, 'HTL Text', 'Figtree', sans-serif); font-size:22px; line-height:1.25; color:#111; user-select:none;}" +
+    ".ws-ovl-tx:empty::before{content:'Text'; opacity:.4;}" +
+    ".ws-slide .ws-ovl--text:hover, .ws-slide .ws-ovl--text.is-dragging{outline-color:#ef4444;}" +
+    ".ovl-row--tx span{color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}" +
+    ".ovl-tx-tools{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px 6px;}" +
+    ".ovl-tx-tools .btn{min-width:32px; padding:4px 8px;}" +
+    ".ovl-tx-tools .btn.is-on{background:var(--ink); color:#fff;}" +
+    ".ovl-sw{width:22px; height:22px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.25); cursor:pointer; padding:0;}" +
+    ".ovl-sw.is-on{box-shadow:0 0 0 2px var(--accent);}" +
     ".ws-undo{display:flex; gap:4px; margin-right:10px;}" +
     ".ws-undo .ws-zoom-ctrl__btn{display:inline-flex; align-items:center; gap:5px; padding:0 10px; font-size:.74rem; font-weight:500;}" +
     ".ws-undo svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}";
@@ -135,12 +145,20 @@
     var block = d.parentNode;
     if (!d.querySelector(".ws-ovl-del")) {
       var del = document.createElement("button");
-      del.type = "button"; del.className = "ws-ovl-del"; del.title = "Remove this image"; del.textContent = "×";
+      del.type = "button"; del.className = "ws-ovl-del"; del.title = d.classList.contains("ws-ovl--text") ? "Remove this text" : "Remove this image"; del.textContent = "×";
       var rs = document.createElement("i");
       rs.className = "ws-ovl-rs"; rs.title = "Drag to resize";
       d.appendChild(del); d.appendChild(rs);
     }
     var delBtn = d.querySelector(".ws-ovl-del"), rsEl = d.querySelector(".ws-ovl-rs");
+    var txEl = d.querySelector(".ws-ovl-tx");
+    if (txEl && window.MutationObserver) {
+      var tmo = 0;
+      new MutationObserver(function () {
+        clearTimeout(tmo);
+        tmo = setTimeout(function () { window.markAutosaveDirty(); if (window.renderWsRight) window.renderWsRight(); }, 150);
+      }).observe(txEl, { childList: true, characterData: true, subtree: true });
+    }
     delBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
     delBtn.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -160,11 +178,15 @@
         d.style.left = clamp(l0 + (ev.clientX - x0) / R.width * 100, -20, 105) + "%";
         d.style.top = clamp(t0 + (ev.clientY - y0) / R.height * 100, -20, 105) + "%";
       }
-      function up() {
+      var moved = false;
+      function up(ev) {
         d.classList.remove("is-dragging");
         d.removeEventListener("pointermove", mv); d.removeEventListener("pointerup", up); d.removeEventListener("pointercancel", up);
-        window.markAutosaveDirty();
+        if (!moved && ev && ev.type === "pointerup" && d.classList.contains("ws-ovl--text")) { editText(d); return; }
+        if (moved) window.markAutosaveDirty();
       }
+      var _mv = mv;
+      mv = function (ev) { if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 3) moved = true; if (moved) _mv(ev); };
       d.addEventListener("pointermove", mv); d.addEventListener("pointerup", up); d.addEventListener("pointercancel", up);
     });
     rsEl.addEventListener("pointerdown", function (e) {
@@ -219,6 +241,72 @@
     if (window.renderWsRight) window.renderWsRight();
   }
 
+  /* ------------------------------------------------------------ free text box: add, type, drag anywhere */
+  function editText(d) {
+    var tx = d.querySelector(".ws-ovl-tx");
+    if (!tx) return;
+    if (typeof wsOpenTextPopup === "function") { wsOpenTextPopup(tx); return; }
+    var v = window.prompt("Text", tx.textContent);
+    if (v != null) { tx.textContent = v; window.markAutosaveDirty(); }
+  }
+  function addText() {
+    var msg = document.querySelector(".ovl-msg");
+    if (msg) msg.textContent = "";
+    var block = rootBlock(slideStage(wsActiveIndex));
+    if (!block) { if (msg) msg.textContent = "Text can't be added on this slide."; return; }
+    if (getComputedStyle(block).position === "static") block.style.position = "relative";
+    var n = block.querySelectorAll(".ws-ovl--text").length;
+    var d = document.createElement("div");
+    d.className = "ws-ovl ws-ovl--text";
+    d.style.left = (40 + n * 3) + "%"; d.style.top = (42 + n * 5) + "%"; d.style.width = "30%";
+    var tx = document.createElement("div");
+    tx.className = "ws-ovl-tx";
+    tx.style.fontSize = "22px"; tx.style.color = "#111111";
+    tx.textContent = "Your text";
+    d.appendChild(tx);
+    block.appendChild(d);
+    wire(d);
+    window.markAutosaveDirty();
+    if (window.renderWsRight) window.renderWsRight();
+    setTimeout(function () { editText(d); }, 60);
+  }
+  var TX_COLORS = [["#111111", "Black"], ["#ffffff", "White"], ["#e5222a", "HTL red"], ["#6b7280", "Grey"]];
+  function hex(c) {
+    var m = String(c || "").match(/\d+/g);
+    if (!m || m.length < 3) return String(c || "").toLowerCase();
+    return "#" + m.slice(0, 3).map(function (v) { return ("0" + (+v).toString(16)).slice(-2); }).join("");
+  }
+  function textRows(block) {
+    return Array.prototype.slice.call(block.querySelectorAll(".ws-ovl--text")).map(function (d, n) {
+      var tx = d.querySelector(".ws-ovl-tx") || d;
+      var size = parseFloat(tx.style.fontSize) || 22, col = hex(tx.style.color || "#111111"), bold = /^(bold|[6-9]00)$/.test(tx.style.fontWeight);
+      return '<div class="ovl-row ovl-row--tx" data-t="' + n + '"><span title="' + esc(tx.textContent) + '">' + esc(tx.textContent || "(empty)") + '</span>' +
+        '<button type="button" class="btn btn--sm" data-tx="edit">Edit</button><button type="button" class="btn btn--sm" data-tx="rm">Remove</button></div>' +
+        '<div class="ovl-tx-tools" data-t="' + n + '">' +
+        '<button type="button" class="btn btn--sm" data-tx="smaller" title="Smaller text">A&minus;</button>' +
+        '<span class="ws-section__note">' + Math.round(size) + '</span>' +
+        '<button type="button" class="btn btn--sm" data-tx="bigger" title="Bigger text">A+</button>' +
+        '<button type="button" class="btn btn--sm' + (bold ? " is-on" : "") + '" data-tx="bold" title="Bold"><b>B</b></button>' +
+        TX_COLORS.map(function (c) { return '<button type="button" class="ovl-sw' + (col === c[0] ? " is-on" : "") + '" data-tx="color" data-c="' + c[0] + '" title="' + c[1] + '" style="background:' + c[0] + '"></button>'; }).join("") +
+        '</div>';
+    }).join("");
+  }
+  function textAction(block, btn) {
+    var row = btn.closest("[data-t]");
+    var d = block.querySelectorAll(".ws-ovl--text")[+row.getAttribute("data-t")];
+    if (!d) return;
+    var tx = d.querySelector(".ws-ovl-tx"), k = btn.getAttribute("data-tx");
+    var size = parseFloat(tx.style.fontSize) || 22;
+    if (k === "edit") { editText(d); return; }
+    if (k === "rm") d.remove();
+    else if (k === "smaller") tx.style.fontSize = Math.max(8, size - 2) + "px";
+    else if (k === "bigger") tx.style.fontSize = Math.min(120, size + 2) + "px";
+    else if (k === "bold") tx.style.fontWeight = /^(bold|[6-9]00)$/.test(tx.style.fontWeight) ? "" : "700";
+    else if (k === "color") tx.style.color = btn.getAttribute("data-c");
+    window.markAutosaveDirty();
+    if (window.renderWsRight) window.renderWsRight();
+  }
+
   /* ------------------------------------------------------------ client logo on the Title Page */
   var LOGO_W = 13;
   function isTitle(block) { return !!block && block.classList.contains("block-title-page"); }
@@ -260,12 +348,18 @@
     var sec = document.createElement("div");
     sec.className = "ws-section ovl-sec";
     if (!block || slide.kind === "custom") {
-      sec.innerHTML = '<h5>Logo or image</h5><p class="ws-empty-note">' +
-        (slide.kind === "custom" ? "On a slide you built yourself, use the picture button on the slide." : "This slide is a fixed picture, so nothing can be added on top of it.") + "</p>";
+      sec.innerHTML = '<h5>Text, logo or image</h5><p class="ws-empty-note">' +
+        (slide.kind === "custom" ? "On a slide you built yourself, use the text and picture buttons on the slide." : "This slide is a fixed picture, so nothing can be added on top of it.") + "</p>";
     } else {
-      var items = Array.prototype.slice.call(block.querySelectorAll(".ws-ovl"));
+      var items = Array.prototype.slice.call(block.querySelectorAll(".ws-ovl:not(.ws-ovl--text)"));
       var logo = isTitle(block) ? block.querySelector(".ws-ovl--client") : null;
-      sec.innerHTML = (isTitle(block) ?
+      sec.innerHTML =
+        '<h5>Add text <span class="ws-section__note">anywhere on this slide</span></h5>' +
+        '<p class="ws-empty-note">Adds a text box to the slide. Click it to change the words, drag it to move it anywhere, drag the red dot to make it wider or narrower.</p>' +
+        '<button type="button" class="btn ovl-add-tx">+ Add text</button>' +
+        textRows(block) +
+        '<div style="height:16px"></div>' +
+        (isTitle(block) ?
         '<h5>Client logo <span class="ws-section__note">top-right corner</span></h5>' +
         '<p class="ws-empty-note">Making this deck for a client? Add their logo. It goes in the top-right corner of this slide; drag it to move it, drag the red dot to resize it.</p>' +
         '<label class="btn ovl-up ovl-client"><input type="file" accept="image/*">' + (logo ? "Replace client logo" : "+ Add client logo") + '</label>' +
@@ -291,6 +385,9 @@
         if (f) addClientLogo(f, block);
       });
       sec.addEventListener("click", function (e) {
+        if (e.target.closest(".ovl-add-tx")) { addText(); return; }
+        var tb = e.target.closest("[data-tx]");
+        if (tb) { textAction(block, tb); return; }
         if (e.target.closest("[data-rm-client]")) {
           var l = block.querySelector(".ws-ovl--client");
           if (l) { l.remove(); window.markAutosaveDirty(); logoSlots(); window.renderWsRight(); }
