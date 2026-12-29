@@ -57,6 +57,15 @@ const isMaster = (key: string, html: string) => { const m = masterSlides()[key];
 const REDESIGNED: Record<string, string> = {
   pj_orgstructure: 'data-rev="org-2026-12"',
 };
+// Small additions to master slides that older copies should pick up without losing their edits.
+const KEYS_ROW = '<p class="t-caption"><span class="ss-k">KEYS:</span><span class="ss-v"></span></p>';
+const UPGRADES: Record<string, (html: string) => string> = Object.fromEntries(
+  ["pj_hosp1", "pj_hosp2", "pj_hosp3", "pj_hosp4"].map((k) => [k, (html: string) =>
+    html.replace(/<div class="pjx-kv">([\s\S]*?)<\/div>/g, (all, kv: string) =>
+      kv.includes('ss-k">KEYS:') ? all : `<div class="pjx-kv">${kv}${KEYS_ROW}</div>`)]),
+);
+const upgrade = (key: string, html: string) => (UPGRADES[key] ? UPGRADES[key](html) : html);
+
 const outdated = (key: string, html: string | undefined) => {
   const mark = REDESIGNED[key];
   return !!mark && masterSlides()[key] != null && !String(html ?? "").includes(mark);
@@ -77,7 +86,9 @@ export async function withSharedSlides<T extends Slide>(slides: T[] | undefined)
   for (const s of slides) {
     if (!isShared(s)) continue;
     if (outdated(s.key as string, s.html)) s.html = masterSlides()[s.key as string];
+    else s.html = upgrade(s.key as string, s.html as string);
     const r = rows.get(s.key as string);
+    if (r) r.html = upgrade(r.key, r.html);
     if (!r || isMaster(r.key, r.html) || outdated(r.key, r.html)) continue;
     const rev = Number(r.rev);
     if ((Number(s.sharedRev) || 0) < rev) { if (norm(s.html) !== norm(r.html)) s.html = r.html; s.sharedRev = rev; }
@@ -90,6 +101,7 @@ export async function allSharedSlides(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const noise: string[] = [];
   for (const r of await q<Row>("select key, html, rev::text as rev from shared_slides")) {
+    r.html = upgrade(r.key, r.html);
     if (isMaster(r.key, r.html) || outdated(r.key, r.html)) noise.push(r.key); else out[r.key] = r.html;
   }
   // "published" copies identical to the shipped slide were never real edits: drop them
@@ -113,7 +125,8 @@ export async function publishEdits(oldSlides: Slide[] | undefined, newSlides: Sl
   const changed = newSlides.filter((s) => {
     if (!isShared(s) || !s.uid) return false;
     const o = before.get(s.uid);
-    return !!o && o.key === s.key && norm(o.html) !== norm(s.html) &&   // an edit, not a slide just added
+    return !!o && o.key === s.key &&
+      norm(upgrade(o.key as string, String(o.html ?? ""))) !== norm(s.html) &&   // an edit, not a slide just added or upgraded
       !isMaster(s.key as string, s.html as string) &&                    // nor a return to the shipped slide
       !outdated(s.key as string, s.html);                                // nor an old design from a stale tab
   });

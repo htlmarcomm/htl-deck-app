@@ -126,6 +126,14 @@
     if (cardsOf(sec).length >= MAX) { alert("A project slide holds up to " + MAX + " projects. Add another project slide for more."); return; }
     var tmp = document.createElement("div");
     if (isGrid(sec)) {
+      // a new card gets the same metrics as the cards already on the slide
+      // (e.g. the hospitality slides' "KEYS:"), left blank when the project has none
+      var first = cardsOf(sec)[0], have = {};
+      (p.kv || []).forEach(function (x) { have[String(x[0]).toUpperCase()] = 1; });
+      if (first) first.querySelectorAll(".pjx-kv .ss-k").forEach(function (k) {
+        var lab = k.textContent.replace(/:\s*$/, "").trim();
+        if (lab && !have[lab.toUpperCase()]) { p = Object.assign({}, p, { kv: (p.kv || []).concat([[lab, ""]]) }); have[lab.toUpperCase()] = 1; }
+      });
       tmp.innerHTML = gridCardHTML(p);
       sec.querySelector(":scope > .pjx-grid").appendChild(tmp.firstChild);
     } else {
