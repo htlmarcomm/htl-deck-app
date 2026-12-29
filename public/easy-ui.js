@@ -52,8 +52,11 @@
 
   /* ------------------------------------------------------------ plain words on the zoom buttons */
   var out = $("wsZoomOut"), inn = $("wsZoomIn"), fit = $("wsZoomFit"), full = $("wsZoom100");
-  if (out) { out.textContent = "Smaller"; out.title = "Make the slides smaller"; }
-  if (inn) { inn.textContent = "Bigger"; inn.title = "Make the slides bigger"; }
+  if (out) { out.textContent = "\u2212"; out.title = "Make the slides smaller (Ctrl \u2212)"; out.setAttribute("aria-label", "Make the slides smaller"); out.classList.add("zoom-sign"); }
+  if (inn) { inn.textContent = "+"; inn.title = "Make the slides bigger (Ctrl +)"; inn.setAttribute("aria-label", "Make the slides bigger"); inn.classList.add("zoom-sign"); }
+  var zs = document.createElement("style");
+  zs.textContent = ".ws-zoom-ctrl__btn.zoom-sign{min-width:40px; padding-left:0; padding-right:0; font-size:1.25rem; line-height:1; font-weight:600;}";
+  document.head.appendChild(zs);
   if (fit) { fit.textContent = "Fit to window"; fit.title = "Make the slide fill the space"; }
   if (full) full.style.display = "none";
 

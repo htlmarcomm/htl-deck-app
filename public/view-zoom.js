@@ -13,7 +13,7 @@
  *    or the window is resized, the editor re-fits the slide when it was on
  *    "Fit to window", so the whole slide stays in view.
  *  - Preview: the same keys and pinch make the preview slides bigger or
- *    smaller, with Smaller / Bigger / Fit buttons in its header. It opens
+ *    smaller, with - / + / Fit buttons in its header. It opens
  *    with the slides as wide as the window allows.
  */
 (function () {
@@ -46,6 +46,7 @@
     ".pv-zoom{display:flex; align-items:center; gap:6px; margin-left:auto; margin-right:12px;}" +
     ".pv-zoom button{appearance:none; border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:0.8rem; cursor:pointer;}" +
     ".pv-zoom button:hover{background:rgba(255,255,255,.12);}" +
+    ".pv-zoom button.pv-sign{min-width:32px; padding:3px 0; font-size:1.05rem; line-height:1;}" +
     ".pv-zoom span{min-width:44px; text-align:center; font-size:0.8rem; color:#fff; opacity:.85;}";
   document.head.appendChild(css);
 
@@ -73,8 +74,8 @@
     if (!head || $("pvZoomLabel")) return;
     var box = document.createElement("div");
     box.className = "pv-zoom";
-    box.innerHTML = '<button type="button" data-pv="out">Smaller</button><span id="pvZoomLabel">40%</span>' +
-      '<button type="button" data-pv="in">Bigger</button><button type="button" data-pv="fit">Fit to window</button>';
+    box.innerHTML = '<button type="button" data-pv="out" class="pv-sign" title="Make the slides smaller" aria-label="Make the slides smaller">&minus;</button><span id="pvZoomLabel">40%</span>' +
+      '<button type="button" data-pv="in" class="pv-sign" title="Make the slides bigger" aria-label="Make the slides bigger">+</button><button type="button" data-pv="fit">Fit to window</button>';
     var close = $("wsPreviewClose");
     head.insertBefore(box, close || null);
     box.addEventListener("click", function (e) {
