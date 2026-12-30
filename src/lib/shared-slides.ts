@@ -59,10 +59,19 @@ const REDESIGNED: Record<string, string> = {
 };
 // Small additions to master slides that older copies should pick up without losing their edits.
 const KEYS_ROW = '<p class="t-caption"><span class="ss-k">KEYS:</span><span class="ss-v"></span></p>';
+const KEYS_P = /<p\b[^>]*>\s*<span\b[^>]*class="[^"]*\bss-k\b[^"]*"[^>]*>\s*KEYS:\s*<\/span>[\s\S]*?<\/p>/g;
+// one KEYS line per card: add it when missing, and fold repeats (from an earlier version of this upgrade) into one
+function oneKeysRow(kv: string): string {
+  const rows = kv.match(KEYS_P) || [];
+  if (!rows.length) return kv + KEYS_ROW;
+  if (rows.length === 1) return kv;
+  const filled = rows.find((r) => /<span\b[^>]*\bss-v\b[^>]*>\s*[^<\s][^<]*<\/span>/.test(r)) || rows[0];
+  let kept = false;
+  return kv.replace(KEYS_P, (r) => (r === filled && !kept ? ((kept = true), r) : ""));
+}
 const UPGRADES: Record<string, (html: string) => string> = Object.fromEntries(
   ["pj_hosp1", "pj_hosp2", "pj_hosp3", "pj_hosp4"].map((k) => [k, (html: string) =>
-    html.replace(/<div class="pjx-kv">([\s\S]*?)<\/div>/g, (all, kv: string) =>
-      kv.includes('ss-k">KEYS:') ? all : `<div class="pjx-kv">${kv}${KEYS_ROW}</div>`)]),
+    html.replace(/<div class="pjx-kv">([\s\S]*?)<\/div>/g, (_all, kv: string) => `<div class="pjx-kv">${oneKeysRow(kv)}</div>`)]),
 );
 const upgrade = (key: string, html: string) => (UPGRADES[key] ? UPGRADES[key](html) : html);
 

@@ -76,6 +76,11 @@
     return "";
   }
   function norm(s) { return String(s || "").toLowerCase().replace(/\(closed\)|- ?on ?going/g, "").replace(/[^a-z0-9]/g, ""); }
+  function sameName(a, b) {
+    a = norm(a); b = norm(b);
+    if (!a || !b) return false;
+    return a === b || (Math.min(a.length, b.length) >= 6 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0));
+  }
   function sheetSector(name) {
     var n = name.replace(/\band\b/gi, "&").replace(/\s+/g, " ").trim();
     if (/data cent/i.test(n)) return "Data Centres";
@@ -137,6 +142,7 @@
     delete r.value_inr; delete r.value_end_inr; delete r.value_start_inr;
     if (r.capacity_mw) { if (!r.capacity) r.capacity = r.capacity_mw + " MW"; delete r.capacity_mw; }
     if (r.keys) r.keys = Math.round(r.keys);
+    else if (raw.keys != null && /^\s*\d[\d,]*\s*\+?\s*$/.test(String(raw.keys))) r.keys = String(raw.keys).replace(/\s|,/g, "");
     if (r.beds) r.beds = Math.round(r.beds);
     if (r.clean_rooms) r.clean_rooms = Math.round(r.clean_rooms);
     if (!r.project_name) r.project_name = r.client_name ? r.client_name + (r.capacity ? " " + r.capacity : "") : "";
@@ -168,7 +174,11 @@
         var r = rowFrom(cells, map, sheet);
         if (!r) return;
         var nk = norm(r.project_name) + "|" + norm(r.city || "");
-        var hit = (r.source_id && byId[r.source_id]) || byName[nk];
+        // a Project ID only counts when the name agrees too: some sheets reuse
+        // the same ID numbers for different projects
+        var idHit = r.source_id && byId[r.source_id];
+        if (idHit && !sameName(idHit.project_name, r.project_name)) idHit = null;
+        var hit = idHit || byName[nk];
         // a row without a city (or one matching a row without a city) matches on the name alone
         if (!hit) { var only = byNameOnly[norm(r.project_name)]; if (only && (!r.city || !only.city)) hit = only; }
         if (hit && !seenHere[hit.__n]) {      // same project from an earlier sheet: fill gaps only

@@ -2865,7 +2865,7 @@
         <div class="field-inline"><label for="pdbScope">Scope</label><select id="pdbScope"><option value="">All scopes</option></select></div>
         <div class="field-inline"><label for="pdbStatus">Status</label><select id="pdbStatus"><option value="">Any status</option><option>Completed</option><option>Ongoing</option><option>New Win</option><option>Unknown</option></select></div>
         <div class="field-inline"><label for="pdbMin">Min value (₹ Cr)</label><input id="pdbMin" type="number" min="0" step="0.5" style="width:110px"></div>
-        <div class="field-inline"><label for="pdbSort">Sort</label><select id="pdbSort"><option value="value">Largest value</option><option value="area">Largest area</option><option value="year">Newest</option><option value="name">Name A–Z</option></select></div>
+        <div class="field-inline"><label for="pdbSort">Sort</label><select id="pdbSort"><option value="value">Largest value</option><option value="area">Largest area</option><option value="keys">Most keys</option><option value="year">Newest</option><option value="name">Name A–Z</option></select></div>
       </div>
       <div class="pdb-bar">
         <span id="pdbCount"></span>
@@ -2875,7 +2875,7 @@
         <button type="button" class="link-btn" id="pdbClearPicks">Untick all</button>
       </div>
       <div class="pdb-table-wrap"><table class="pdb-table">
-        <thead><tr><th></th><th>Project</th><th>Sector</th><th>City</th><th>Scope</th><th class="num">Area (sq ft)</th><th>Capacity</th><th>Type</th><th class="num">Value</th><th>Year</th><th>Status</th><th>PMC</th><th id="pdbActHead"></th></tr></thead>
+        <thead><tr><th></th><th>Project</th><th>Sector</th><th>City</th><th>Scope</th><th class="num">Area (sq ft)</th><th>Capacity</th><th class="num">Keys</th><th>Type</th><th class="num">Value</th><th>Year</th><th>Status</th><th>PMC</th><th id="pdbActHead"></th></tr></thead>
         <tbody id="pdbBody"></tbody>
       </table></div>
       <div class="pdb-pager"><button type="button" class="btn" id="pdbPrev">Prev</button><span id="pdbPageLbl"></span><button type="button" class="btn" id="pdbNext">Next</button></div>
@@ -2895,6 +2895,7 @@
         <div class="field-inline"><label for="pf_location">Location</label><input id="pf_location"></div>
         <div class="field-inline"><label for="pf_area_sqft">Area (sq ft)</label><input id="pf_area_sqft" type="number" min="0" step="any"></div>
         <div class="field-inline"><label for="pf_capacity">Capacity</label><input id="pf_capacity" placeholder="e.g. 10 MW"></div>
+        <div class="field-inline"><label for="pf_keys">Keys (hotels)</label><input id="pf_keys" placeholder="e.g. 120"></div>
         <div class="field-inline"><label for="pf_project_type">Type of project</label><input id="pf_project_type"></div>
         <div class="field-inline"><label for="pf_value_cr">Contract value (₹ Cr)</label><input id="pf_value_cr" type="number" min="0" step="any"></div>
         <div class="field-inline"><label for="pf_start_date">Start date</label><input id="pf_start_date" type="date"></div>
@@ -5133,7 +5134,7 @@
      22 chunk docs of up to 100 rows each). Everyone reads it; only Creator accounts get
      the edit UI. The db itself additionally refuses writes from anyone below editor level. ---- */
   var PDB = {db:null, chunks:{}, rows:[], filtered:[], page:1, size:40, picks:{}, editing:null, started:false, seeding:false};
-  var PDB_FIELDS = ["project_name","client_name","third_party","sector","scope","city","location","area_sqft","capacity","project_type","value_cr","start_date","end_date","status","pmc","consultant","architect","remarks","description"];
+  var PDB_FIELDS = ["project_name","client_name","third_party","sector","scope","city","location","area_sqft","capacity","keys","project_type","value_cr","start_date","end_date","status","pmc","consultant","architect","remarks","description"];
   var PDB_NUM = {area_sqft:1, value_cr:1};
   function pdbEl(id){ return document.getElementById(id); }
   function pdbEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
@@ -5178,7 +5179,7 @@
       return true;
     });
     var by = {value:function(a,b){ return (b.value_cr||-1) - (a.value_cr||-1); }, area:function(a,b){ return (b.area_sqft||-1) - (a.area_sqft||-1); },
-              year:function(a,b){ return (b.year||0) - (a.year||0); }, name:function(a,b){ return (a.project_name||"").localeCompare(b.project_name||""); }};
+              year:function(a,b){ return (b.year||0) - (a.year||0); }, keys:function(a,b){ return (parseInt(b.keys,10)||-1) - (parseInt(a.keys,10)||-1); }, name:function(a,b){ return (a.project_name||"").localeCompare(b.project_name||""); }};
     PDB.filtered.sort(by[sort]);
     PDB.page = 1;
     pdbRender();
@@ -5194,10 +5195,10 @@
       return '<tr data-id="' + r.id + '"><td><input type="checkbox" data-pick="' + r.id + '"' + (PDB.picks[r.id] ? " checked" : "") + ' aria-label="Use on slides"></td>' +
         '<td class="name">' + pdbEsc(r.project_name) + '<small>' + pdbEsc(r.client_name || "") + '</small></td>' +
         '<td>' + pdbEsc(r.sector || "—") + '</td><td>' + pdbEsc(r.city || "—") + '</td><td>' + pdbEsc(r.scope || "—") + '</td>' +
-        '<td class="num">' + pdbFmtArea(r.area_sqft) + '</td><td>' + pdbEsc(r.capacity || "—") + '</td><td>' + pdbEsc(r.project_type || "—") + '</td><td class="num">' + pdbFmtVal(r.value_cr) + '</td>' +
+        '<td class="num">' + pdbFmtArea(r.area_sqft) + '</td><td>' + pdbEsc(r.capacity || "—") + '</td><td class="num">' + pdbEsc(r.keys || "—") + '</td><td>' + pdbEsc(r.project_type || "—") + '</td><td class="num">' + pdbFmtVal(r.value_cr) + '</td>' +
         '<td>' + (r.year || "—") + '</td><td><span class="pdb-status ' + cls + '">' + pdbEsc(r.status || "Unknown") + '</span></td><td>' + pdbEsc(r.pmc || "—") + '</td>' +
         '<td>' + (creator ? '<button type="button" class="pdb-rowbtn" data-edit="' + r.id + '">Edit</button>' : "") + '</td></tr>';
-    }).join("") : '<tr><td colspan="13" class="pdb-empty">No projects match these filters.</td></tr>';
+    }).join("") : '<tr><td colspan="14" class="pdb-empty">No projects match these filters.</td></tr>';
     pdbEl("pdbCount").textContent = total.toLocaleString() + " of " + PDB.rows.length.toLocaleString() + " projects";
     pdbEl("pdbPageLbl").textContent = "Page " + PDB.page + " of " + pages;
     pdbEl("pdbPrev").disabled = PDB.page <= 1;
@@ -5330,7 +5331,7 @@
     var rows = PDB.rows.filter(function(r){ return PDB.picks[r.id]; });
     var msg = pdbEl("pdbRoleNote");
     if(!rows.length){ msg.textContent = "Tick at least one project first."; return; }
-    var cols = ["project_name","client_name","sector","scope","city","location","area_sqft","value_cr","start_date","end_date","status","pmc","description"];
+    var cols = ["project_name","client_name","sector","scope","city","location","area_sqft","keys","capacity","value_cr","start_date","end_date","status","pmc","description"];
     var csv = [cols.join(",")].concat(rows.map(function(r){ return cols.map(function(c){ var v = r[c] == null ? "" : String(r[c]); return '"' + v.replace(/"/g, '""') + '"'; }).join(","); })).join("\n");
     window.claude.use("downloads").then(function(d){
       if(!d){ msg.textContent = "Downloads are not available in this view."; return; }
