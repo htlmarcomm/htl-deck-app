@@ -140,4 +140,43 @@
       if (previewOpen() && pvFit) pvSet(pvFitZoom(), true);
     }, 120);
   });
+  /* ------------------------------------------------------------ browser "minimum font size"
+   * Some browsers are set to never show text below a minimum size (Chrome:
+   * Settings > Appearance > Customize fonts > Minimum font size). Slides are
+   * drawn to scale, so that setting blows the small text up and it overlaps.
+   * The app can't switch it off, so it tells the person once how to. */
+  function minFontSize() {
+    var t = document.createElement("span");
+    t.style.cssText = "position:absolute;left:-9999px;top:0;font-size:3px;line-height:1;";
+    t.textContent = "x";
+    document.body.appendChild(t);
+    var v = parseFloat(getComputedStyle(t).fontSize) || 3;
+    t.remove();
+    return v > 3.5 ? Math.round(v) : 0;
+  }
+  function fontNotice() {
+    var min = minFontSize();
+    var old = $("minFontNotice");
+    if (!min) { if (old) old.remove(); return; }
+    try { if (sessionStorage.getItem("htlMinFontHidden")) return; } catch (e) {}
+    if (old) return;
+    var n = document.createElement("div");
+    n.id = "minFontNotice";
+    n.setAttribute("role", "status");
+    n.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:min(760px,calc(100vw - 32px));" +
+      "background:#111;color:#fff;border-radius:12px;padding:12px 44px 12px 16px;font:14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3);";
+    var ua = navigator.userAgent, chrome = /Chrome|CriOS|Edg\//.test(ua), safari = !chrome && /Safari\//.test(ua);
+    n.innerHTML = "<b>Slide text may overlap in this browser.</b> It is set to never show text smaller than " + min + "px, so small slide text is enlarged. " +
+      (chrome ? "To fix: open <b>Settings &rarr; Appearance &rarr; Customize fonts</b> (in Edge: <b>Settings &rarr; Appearance &rarr; Fonts</b>) and move <b>Minimum font size</b> all the way to the left (Tiny), then reload this page."
+              : safari ? "To fix: open <b>Safari &rarr; Settings &rarr; Advanced</b> and untick <b>Never use font sizes smaller than</b>, then reload this page."
+              : "To fix: set the browser's minimum font size to none, then reload this page.") +
+      '<button type="button" aria-label="Close" style="position:absolute;right:8px;top:8px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:16px;cursor:pointer;">&times;</button>';
+    n.querySelector("button").addEventListener("click", function () {
+      n.remove();
+      try { sessionStorage.setItem("htlMinFontHidden", "1"); } catch (e) {}
+    });
+    document.body.appendChild(n);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fontNotice); else fontNotice();
+  window.addEventListener("focus", fontNotice);
 })();
