@@ -218,6 +218,7 @@
         if (r.area_sqft) kv.push(["AREA", areaText(r.area_sqft)]);
         if (r.scope) kv.push(["SCOPE", r.scope]);
         if (r.capacity) kv.push(["CAPACITY", r.capacity]);
+        if (r.keys) kv.push(["KEYS", String(r.keys)]);
         addCard(idx, { name: r.project_name, loc: r.city || r.location || "", kv: kv.length ? kv : [["SCOPE", "—"]] });
         return;
       }
