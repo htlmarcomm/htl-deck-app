@@ -5,6 +5,7 @@ import { HttpError, requireUser, type SessionUser } from "./auth";
 const WRITE: Record<string, "creator" | "user"> = {
   projects: "creator", // project register: only Creators edit
   masterText: "creator", // master-deck text edits: only Creators
+  covers: "creator", // covers saved to the "+" menu: only Creators
 };
 
 export function assertCollection(name: string) {
